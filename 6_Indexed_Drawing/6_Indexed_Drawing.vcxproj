@@ -142,6 +142,7 @@
   <ItemGroup>
     <ClCompile Include="..\CG_Class_Adv_Diploma\glad.c" />
     <ClCompile Include="..\Shader_setup\Shader.cpp" />
+    <ClCompile Include="Crown.cpp" />
     <ClCompile Include="Source.cpp" />
   </ItemGroup>
   <ItemGroup>
