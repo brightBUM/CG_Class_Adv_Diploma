@@ -139,11 +139,27 @@ int main(void)
 
     // load and generate the texture
     int width, height, nrChannels;
-    unsigned char* data = stbi_load("2k_earth_daymap.jpg", &width, &height, &nrChannels, 0);
+    const char* path = "Resources/Textures/building.jpg";
+    unsigned char* data = stbi_load(path, &width, &height, &nrChannels, 0);
     if (data)
     {
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
-        glGenerateMipmap(GL_TEXTURE_2D);
+        switch (nrChannels)
+        {
+        case 3:
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+            glGenerateMipmap(GL_TEXTURE_2D);
+            break;
+        case 4:
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+            glGenerateMipmap(GL_TEXTURE_2D);
+            break;
+        default:
+            break;
+        }
+        
+
+        std::cout << "loaded texture : " <<path<<", W : "
+            <<width << ", H : " << height<< " , nrChannels : " << nrChannels <<std::endl;
     }
     else
     {
@@ -160,8 +176,7 @@ int main(void)
 #pragma region RenderLoop
 
     std::cout << "starting game loop textures project" << std::endl;
-    std::cout << "grvaity "<<Gravity << std::endl;
-    Log("value :"<<Gravity);
+   
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
     /* Loop until the user closes the window */
@@ -176,6 +191,7 @@ int main(void)
         defaultShader.use();
 
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 0.0f, 0.0f));
+        defaultShader.SetFloat("texSampler", 0);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
 
 
