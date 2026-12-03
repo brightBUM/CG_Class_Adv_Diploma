@@ -4,6 +4,7 @@
 #include<string>
 #include<vector>
 #include<glm/glm.hpp>
+#include<glm/gtc/matrix_transform.hpp>
 #include"Shader.h"
 #define STB_IMAGE_IMPLEMENTATION
 #define Gravity -9.8
@@ -21,7 +22,7 @@ using namespace glm;
 //const int HEIGHT = 800;
 float worldX;
 float worldY;
-
+const float Deg2Rad = 0.0174533;
 #pragma endregion
 
 #pragma region FwdDeclarations
@@ -131,8 +132,8 @@ int main(void)
     glBindTexture(GL_TEXTURE_2D, texture);
 
     // set the texture wrapping/filtering options (on the currently bound texture object)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
@@ -186,11 +187,15 @@ int main(void)
         glClear(GL_COLOR_BUFFER_BIT);
         glClearColor(0.282, 0.22, 0.369, 0.0f);
 
-        //std::cout << glfwGetTime() << std::endl; 
-
+        std::cout << glfwGetTime() << std::endl; 
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(-0.5f,0.5f,0.0f));
+        model = glm::scale(model, glm::vec3(0.5f));
+        model = glm::rotate(model, (float)glfwGetTime(), glm::vec3(0.0f, 0.0f, 1.0f));
+        
         defaultShader.use();
-
-        defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 0.0f, 0.0f));
+        defaultShader.SetMat4("model", model);
+        defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
         defaultShader.SetFloat("texSampler", 0);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
 

@@ -11,5 +11,5 @@ in vec2 TexCoord;
 void main()
 {
     vec4 texOutput = texture(texSampler,TexCoord);
-    FragColor = vec4(texOutput);
+    FragColor = vec4(texOutput.rgb*objectColor,texOutput.a);
 } 
