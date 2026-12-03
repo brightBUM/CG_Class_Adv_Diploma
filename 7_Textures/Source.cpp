@@ -23,6 +23,8 @@ using namespace glm;
 float worldX;
 float worldY;
 const float Deg2Rad = 0.0174533;
+float zRotation = 0.0f;
+float xPos, yPos = 0.0f;
 #pragma endregion
 
 #pragma region FwdDeclarations
@@ -38,6 +40,14 @@ static void cursor_position_callback(GLFWwindow* window, double xpos, double ypo
     /* cout << "xPos : "<< worldX << endl;
      cout << "yPos : " << worldY <<"\n" << endl;*/
 
+}
+void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
+{
+    if (key == GLFW_KEY_SPACE && action == GLFW_PRESS)
+    {
+        zRotation += 30.0f;
+    }
+    
 }
 #pragma endregion
 
@@ -63,6 +73,7 @@ int main(void)
     glfwMakeContextCurrent(window);
     glfwSetMouseButtonCallback(window, mouse_button_callback);
     glfwSetCursorPosCallback(window, cursor_position_callback);
+    glfwSetKeyCallback(window, key_callback);
     glfwSwapInterval(0);
 
     //glad loader
@@ -179,7 +190,7 @@ int main(void)
     std::cout << "starting game loop textures project" << std::endl;
    
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-
+    float xDir = 0.0005f;
     /* Loop until the user closes the window */
     while (!glfwWindowShouldClose(window))
     {
@@ -187,13 +198,31 @@ int main(void)
         glClear(GL_COLOR_BUFFER_BIT);
         glClearColor(0.282, 0.22, 0.369, 0.0f);
 
-        std::cout << glfwGetTime() << std::endl; 
-        glm::mat4 model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(-0.5f,0.5f,0.0f));
-        model = glm::scale(model, glm::vec3(0.5f));
-        model = glm::rotate(model, (float)glfwGetTime(), glm::vec3(0.0f, 0.0f, 1.0f));
+        //input
+        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+        {
+            yPos += 0.0001f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+        {
+            yPos -= 0.0001f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+        {
+            xPos += 0.0001f;
+        }
+        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+        {
+            xPos -= 0.0001f;
+        }
         
-        defaultShader.use();
+        //std::cout << glfwGetTime() << std::endl;   
+        glm::mat4 model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(xPos,yPos,0.0f));
+        model = glm::scale(model, glm::vec3(0.5f));
+        model = glm::rotate(model, zRotation*Deg2Rad, glm::vec3(0.0f, 0.0f, 1.0f));
+        
+        defaultShader.use(); 
         defaultShader.SetMat4("model", model);
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
         defaultShader.SetFloat("texSampler", 0);
