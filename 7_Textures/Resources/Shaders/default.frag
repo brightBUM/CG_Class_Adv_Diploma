@@ -4,12 +4,16 @@ out vec4 FragColor;
 //uniform - special keyword use to send data from cpu to gpu
 //swizzling - glsl
 uniform vec3 objectColor;
-uniform sampler2D texSampler;
+uniform sampler2D texSampler0;
+uniform sampler2D texSampler1;
 in vec3 Color;
 in vec2 TexCoord;
 
 void main()
 {
-    vec4 texOutput = texture(texSampler,TexCoord);
-    FragColor = vec4(texOutput.rgb*objectColor,texOutput.a);
+    vec4 texOutput0 = texture(texSampler0,TexCoord);
+    vec4 texOutput1 = texture(texSampler1,TexCoord);
+    vec4 blendedTexture = mix(texOutput0,texOutput1,1.0f);
+    FragColor = vec4(blendedTexture);
+//    FragColor = vec4(1.0f);
 } 

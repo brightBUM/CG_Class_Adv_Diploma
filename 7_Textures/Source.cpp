@@ -183,17 +183,20 @@ int main(void)
 
     stbi_set_flip_vertically_on_load(true);
 
-    unsigned int houseTexture = 0; 
-    unsigned int windmillTexture = 0;
-    LoadTexture(houseTexture, "Resources/Textures/building.jpg");
-    LoadTexture(windmillTexture, "Resources/Textures/windmill_flat_1.png");
+    unsigned int houseTexture; 
+    unsigned int windmillTexture;
+    LoadTexture(houseTexture, "Resources/Textures/cat_open.png");
+    LoadTexture(windmillTexture, "Resources/Textures/cat_close.png");
 
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+   
 #pragma endregion
 
     Shader defaultShader("Resources/Shaders/default.vert",
-        "Resources/Shaders/default.frag");
+                         "Resources/Shaders/default.frag");
+
+    defaultShader.use();
+    defaultShader.SetFloat("texSampler0", 0);
+    defaultShader.SetFloat("texSampler1", 1);
 
 #pragma region RenderLoop
 
@@ -202,6 +205,11 @@ int main(void)
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     float xDir = 0.0005f;
     dir = glm::vec3(0.0001f, 0.0002f, 0.0f);
+
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+
     /* Loop until the user closes the window */
     while (!glfwWindowShouldClose(window))
     {
@@ -255,22 +263,17 @@ int main(void)
         defaultShader.use(); 
         defaultShader.SetMat4("model", model);
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
-        defaultShader.SetFloat("texSampler", 0);
+        
+        glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, houseTexture);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
-        
-        
-        model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(0.0f,0.0f,0.0f));
-        model = glm::scale(model, glm::vec3(0.5f, 0.5f, 0.0f));
-        model = glm::rotate(model, zRotation * Deg2Rad, glm::vec3(0.0f, 0.0f, 1.0f));
-        defaultShader.use();
-        defaultShader.SetMat4("model", model);
+
+        glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, windmillTexture);
+
+
+        glBindVertexArray(VAO);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
-
-
-
+        
         /* Swap front and back buffers */
         glfwSwapBuffers(window);
 
