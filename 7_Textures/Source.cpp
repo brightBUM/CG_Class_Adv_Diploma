@@ -11,6 +11,7 @@
 #define WIDTH 800
 #define HEIGHT 800
 #include<stb_image.h>
+#include "Source.h"
 
 using namespace std;
 using namespace glm;
@@ -24,7 +25,9 @@ float worldX;
 float worldY;
 const float Deg2Rad = 0.0174533;
 float zRotation = 0.0f;
-float xPos, yPos = 0.0f;
+glm::vec3 pos = glm::vec3(0.0f);
+glm::vec3 dir = glm::vec3(0.0f);
+glm::vec3 objectScale = glm::vec3(0.5f);
 #pragma endregion
 
 #pragma region FwdDeclarations
@@ -50,6 +53,48 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     
 }
 #pragma endregion
+
+void LoadTexture(unsigned int& texture, const char* path)
+{
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+
+    // set the texture wrapping/filtering options (on the currently bound texture object)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+
+    // load and generate the texture
+    int width, height, nrChannels;
+    unsigned char* data = stbi_load(path, &width, &height, &nrChannels, 0);
+    if (data)
+    {
+        switch (nrChannels)
+        {
+        case 3:
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+            glGenerateMipmap(GL_TEXTURE_2D);
+            break;
+        case 4:
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+            glGenerateMipmap(GL_TEXTURE_2D);
+            break;
+        default:
+            break;
+        }
+
+
+        std::cout << "loaded texture : " << path << ", W : "
+            << width << ", H : " << height << " , nrChannels : " << nrChannels << std::endl;
+    }
+    else
+    {
+        std::cout << "Failed to load texture" << std::endl;
+    }
+    stbi_image_free(data);
+}
 
 int main(void)
 {
@@ -138,48 +183,13 @@ int main(void)
 
     stbi_set_flip_vertically_on_load(true);
 
-    unsigned int texture;
-    glGenTextures(1, &texture);
-    glBindTexture(GL_TEXTURE_2D, texture);
+    unsigned int houseTexture = 0; 
+    unsigned int windmillTexture = 0;
+    LoadTexture(houseTexture, "Resources/Textures/building.jpg");
+    LoadTexture(windmillTexture, "Resources/Textures/windmill_flat_1.png");
 
-    // set the texture wrapping/filtering options (on the currently bound texture object)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
-
-    // load and generate the texture
-    int width, height, nrChannels;
-    const char* path = "Resources/Textures/building.jpg";
-    unsigned char* data = stbi_load(path, &width, &height, &nrChannels, 0);
-    if (data)
-    {
-        switch (nrChannels)
-        {
-        case 3:
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
-            glGenerateMipmap(GL_TEXTURE_2D);
-            break;
-        case 4:
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
-            glGenerateMipmap(GL_TEXTURE_2D);
-            break;
-        default:
-            break;
-        }
-        
-
-        std::cout << "loaded texture : " <<path<<", W : "
-            <<width << ", H : " << height<< " , nrChannels : " << nrChannels <<std::endl;
-    }
-    else
-    {
-        std::cout << "Failed to load texture" << std::endl;
-    }
-    stbi_image_free(data);
-
-
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 #pragma endregion
 
     Shader defaultShader("Resources/Shaders/default.vert",
@@ -191,6 +201,7 @@ int main(void)
    
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     float xDir = 0.0005f;
+    dir = glm::vec3(0.0001f, 0.0002f, 0.0f);
     /* Loop until the user closes the window */
     while (!glfwWindowShouldClose(window))
     {
@@ -199,7 +210,7 @@ int main(void)
         glClearColor(0.282, 0.22, 0.369, 0.0f);
 
         //input
-        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+        /*if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         {
             yPos += 0.0001f;
         }
@@ -214,18 +225,48 @@ int main(void)
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
         {
             xPos -= 0.0001f;
-        }
+        }*/
         
+        pos += dir;
+        //bounds
+        if (pos.x+(objectScale.x/2) >= 1.0f)
+        {
+            dir.x = -dir.x;
+        }
+        if (pos.x - (objectScale.x / 2) <= -1.0f)
+        {
+            dir.x = -dir.x;
+        }
+        if (pos.y + (objectScale.y / 2) >= 1.0f)
+        {
+            dir.y = -dir.y;
+        }
+        if (pos.y - (objectScale.y / 2) <= -1.0f)
+        {
+            dir.y = -dir.y;
+        }
+
         //std::cout << glfwGetTime() << std::endl;   
         glm::mat4 model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(xPos,yPos,0.0f));
-        model = glm::scale(model, glm::vec3(0.5f));
+        model = glm::translate(model, pos);
+        model = glm::scale(model, objectScale);
         model = glm::rotate(model, zRotation*Deg2Rad, glm::vec3(0.0f, 0.0f, 1.0f));
         
         defaultShader.use(); 
         defaultShader.SetMat4("model", model);
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
         defaultShader.SetFloat("texSampler", 0);
+        glBindTexture(GL_TEXTURE_2D, houseTexture);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
+        
+        
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(0.0f,0.0f,0.0f));
+        model = glm::scale(model, glm::vec3(0.5f, 0.5f, 0.0f));
+        model = glm::rotate(model, zRotation * Deg2Rad, glm::vec3(0.0f, 0.0f, 1.0f));
+        defaultShader.use();
+        defaultShader.SetMat4("model", model);
+        glBindTexture(GL_TEXTURE_2D, windmillTexture);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
 
 
