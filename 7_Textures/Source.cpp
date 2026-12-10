@@ -24,10 +24,19 @@ using namespace glm;
 float worldX;
 float worldY;
 const float Deg2Rad = 0.0174533;
+int a = 2;
 float zRotation = 0.0f;
-glm::vec3 pos = glm::vec3(0.0f);
+float mixValue  = 0.0f;
+glm::vec3 pos = glm::vec3(0.0f,0.0f,0.0f);
 glm::vec3 dir = glm::vec3(0.0f);
 glm::vec3 objectScale = glm::vec3(0.5f);
+
+//cam variables
+glm::vec3 globalUp = glm::vec3(0.0f,1.0f,0.0f);
+
+glm::vec3 camPos = glm::vec3(0.0f,0.0f, 1.0f);
+glm::vec3 camFront = glm::vec3(0.0f,0.0f,-1.0f);
+glm::vec3 camUp = glm::vec3(0.0f, 1.0f, 0.0f);
 #pragma endregion
 
 #pragma region FwdDeclarations
@@ -48,7 +57,7 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
 {
     if (key == GLFW_KEY_SPACE && action == GLFW_PRESS)
     {
-        zRotation += 30.0f;
+        mixValue = mixValue == 1 ? 0 : 1;
     }
     
 }
@@ -195,8 +204,14 @@ int main(void)
                          "Resources/Shaders/default.frag");
 
     defaultShader.use();
-    defaultShader.SetFloat("texSampler0", 0);
-    defaultShader.SetFloat("texSampler1", 1);
+    defaultShader.SetInt("texSampler0", 0);
+    defaultShader.SetInt("texSampler1", 1);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, houseTexture);
+
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, windmillTexture);
 
 #pragma region RenderLoop
 
@@ -204,11 +219,11 @@ int main(void)
    
     //glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     float xDir = 0.0005f;
-    dir = glm::vec3(0.0001f, 0.0002f, 0.0f);
+    dir = glm::vec3(0.001f,0.002f,0.0f);
 
 
     glEnable(GL_BLEND);
-    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
     /* Loop until the user closes the window */
     while (!glfwWindowShouldClose(window))
@@ -218,23 +233,26 @@ int main(void)
         glClearColor(0.282, 0.22, 0.369, 0.0f);
 
         //input
-        /*if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         {
-            yPos += 0.0001f;
+            camPos.y += 0.001f;
+            //Log("camZ : " << camPos.z);
         }
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
         {
-            yPos -= 0.0001f;
+            camPos.y -= 0.001f;
+            //Log("camZ : " << camPos.z);
         }
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
         {
-            xPos += 0.0001f;
+            camPos.x += 0.001f;
         }
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
         {
-            xPos -= 0.0001f;
-        }*/
-        
+            camPos.x -= 0.001f;
+        }
+        Log("camX : " << camPos.x);
+
         pos += dir;
         //bounds
         if (pos.x+(objectScale.x/2) >= 1.0f)
@@ -256,24 +274,41 @@ int main(void)
 
         //std::cout << glfwGetTime() << std::endl;   
         glm::mat4 model = glm::mat4(1.0f);
+        glm::mat4 view = glm::mat4(1.0f);
+
+        //cam direction from the target
+        glm::vec3 camTarget = glm::vec3(0.0f);
+        glm::vec3 camDir = glm::normalize(camPos-camTarget);
+        glm::vec3 camRight = glm::normalize(glm::cross(globalUp, camDir));
+        camUp = glm::cross(camDir, camRight);
+        
+        view = view = glm::translate(view, camPos);
+
         model = glm::translate(model, pos);
         model = glm::scale(model, objectScale);
-        model = glm::rotate(model, zRotation*Deg2Rad, glm::vec3(0.0f, 0.0f, 1.0f));
+        model = glm::rotate(model, 0.0f, glm::vec3(0.0f, 0.0f, 1.0f));
         
         defaultShader.use(); 
         defaultShader.SetMat4("model", model);
+        defaultShader.SetMat4("view", view);
+        defaultShader.SetFloat("mixValue", mixValue);
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
         
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, houseTexture);
-
-        glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, windmillTexture);
-
-
         glBindVertexArray(VAO);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
         
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(0.0f));
+        model = glm::scale(model, glm::vec3(0.2f));
+
+        defaultShader.use();
+        defaultShader.SetMat4("model", model);
+        defaultShader.SetMat4("view", view);
+        defaultShader.SetFloat("mixValue", mixValue);
+        defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
+
+        glBindVertexArray(VAO);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
         /* Swap front and back buffers */
         glfwSwapBuffers(window);
 
