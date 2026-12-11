@@ -7,7 +7,6 @@ uniform vec3 objectColor;
 uniform sampler2D texSampler0;
 uniform sampler2D texSampler1;
 uniform float mixValue;
-in vec3 Color;
 in vec2 TexCoord;
 
 void main()

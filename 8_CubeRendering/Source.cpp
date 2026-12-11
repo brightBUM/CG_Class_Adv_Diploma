@@ -151,7 +151,8 @@ int main(void)
         0, 1, 3,   // first triangle
         1, 2, 3,    // second triangle
     };
-    std::vector<float> cubeVertices = {
+    
+    float cubeVertices[] = {
         // ===== FRONT FACE =====
         //    position           uv
         -0.5f, -0.5f,  0.5f,     0.0f, 0.0f,
@@ -189,8 +190,7 @@ int main(void)
           0.5f, -0.5f, -0.5f,     1.0f, 1.0f,
          -0.5f, -0.5f, -0.5f,     0.0f, 1.0f
     };
-
-    std::vector<unsigned int> cubeIndices = {
+    unsigned int cubeIndices[] = {
         // FRONT
         0, 1, 2,  2, 3, 0,
 
@@ -223,10 +223,10 @@ int main(void)
     glBindVertexArray(VAO);
     //binding = selecting
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(cubeVertices), cubeVertices, GL_STATIC_DRAW);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(cubeIndices), cubeIndices, GL_STATIC_DRAW);
     //attributes
     // 1st param - layout location
     // 2nd param - size of component
@@ -234,14 +234,12 @@ int main(void)
     // 6th param - offset within the vertex
     // 
     //pos attribute
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
-    //col attribute
-    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
-    glEnableVertexAttribArray(1);
+    
     //texCoord attribute
-    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
-    glEnableVertexAttribArray(2);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
 #pragma endregion
 
 #pragma region TextureSetup
@@ -250,7 +248,7 @@ int main(void)
 
     unsigned int houseTexture;
     unsigned int windmillTexture;
-    LoadTexture(houseTexture, "Resources/Textures/cat_open.png");
+    LoadTexture(houseTexture, "Resources/Textures/building.jpg");
     LoadTexture(windmillTexture, "Resources/Textures/cat_close.png");
 
 
@@ -281,22 +279,23 @@ int main(void)
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
+    glEnable(GL_DEPTH_TEST);
     /* Loop until the user closes the window */
     while (!glfwWindowShouldClose(window))
     {
         /* Render here */
-        glClear(GL_COLOR_BUFFER_BIT);
+        glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glClearColor(0.282, 0.22, 0.369, 0.0f);
 
         //input
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
         {
-            camPos.y += 0.001f;
+            camPos.z += 0.001f;
             //Log("camZ : " << camPos.z);
         }
         if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
         {
-            camPos.y -= 0.001f;
+            camPos.z -= 0.001f;
             //Log("camZ : " << camPos.z);
         }
         if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
@@ -310,27 +309,12 @@ int main(void)
         Log("camX : " << camPos.x);
 
         pos += dir;
-        //bounds
-        if (pos.x + (objectScale.x / 2) >= 1.0f)
-        {
-            dir.x = -dir.x;
-        }
-        if (pos.x - (objectScale.x / 2) <= -1.0f)
-        {
-            dir.x = -dir.x;
-        }
-        if (pos.y + (objectScale.y / 2) >= 1.0f)
-        {
-            dir.y = -dir.y;
-        }
-        if (pos.y - (objectScale.y / 2) <= -1.0f)
-        {
-            dir.y = -dir.y;
-        }
+        
 
         //std::cout << glfwGetTime() << std::endl;   
         glm::mat4 model = glm::mat4(1.0f);
         glm::mat4 view = glm::mat4(1.0f);
+        glm::mat4 proj = glm::mat4(1.0f);
 
         //cam direction from the target
         glm::vec3 camTarget = glm::vec3(0.0f);
@@ -338,35 +322,27 @@ int main(void)
         glm::vec3 camRight = glm::normalize(glm::cross(globalUp, camDir));
         camUp = glm::cross(camDir, camRight);
 
-        view = glm::translate(view, camPos);
+        //view = glm::translate(view, camPos);
         view = glm::lookAt(camPos, camPos + camFront, camUp);
+
+        //proj
+        proj = glm::perspective(glm::radians(45.0f), (float)WIDTH / (float)HEIGHT, 0.1f, 100.0f);
 
         model = glm::translate(model, pos);
         model = glm::scale(model, objectScale);
-        model = glm::rotate(model, 0.0f, glm::vec3(0.0f, 0.0f, 1.0f));
+        model = glm::rotate(model, (float)glfwGetTime(), glm::vec3(1.0f, 1.0f, 0.0f));
 
         defaultShader.use();
         defaultShader.SetMat4("model", model);
         defaultShader.SetMat4("view", view);
+        defaultShader.SetMat4("proj", proj);
         defaultShader.SetFloat("mixValue", mixValue);
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
 
         glBindVertexArray(VAO);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
+        glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
 
-        model = glm::mat4(1.0f);
-        model = glm::translate(model, glm::vec3(0.75f, 0.0f, 0.0f));
-        model = glm::scale(model, glm::vec3(0.2f));
-        //model = glm::rotate(model, (float)glfwGetTime(), glm::vec3(0.0f, 0.0f, 1.0f));
-
-        defaultShader.use();
-        defaultShader.SetMat4("model", model);
-        defaultShader.SetMat4("view", view);
-        defaultShader.SetFloat("mixValue", mixValue);
-        defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
-
-        glBindVertexArray(VAO);
-        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
+       
         /* Swap front and back buffers */
         glfwSwapBuffers(window);
 
