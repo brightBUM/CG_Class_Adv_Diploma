@@ -6,6 +6,7 @@
 #include<glm/glm.hpp>
 #include<glm/gtc/matrix_transform.hpp>
 #include"Shader.h"
+#include<Camera.h>
 #define STB_IMAGE_IMPLEMENTATION
 #define Gravity -9.8
 #define WIDTH 800
@@ -20,22 +21,30 @@ using namespace glm;
 //global variables
 //const int WIDTH = 800;
 //const int HEIGHT = 800;
-float worldX;
-float worldY;
+float worldX,prevX;
+float worldY,prevY;
 const float Deg2Rad = 0.0174533;
 int a = 2;
 float zRotation = 0.0f;
 float mixValue = 0.0f;
-glm::vec3 pos = glm::vec3(0.0f, 0.0f, 0.0f);
+glm::vec3 pos = glm::vec3(0.0f, 0.0f, 2.0f);
 glm::vec3 dir = glm::vec3(0.0f);
-glm::vec3 objectScale = glm::vec3(0.5f);
+glm::vec3 objectScale = glm::vec3(1.0f);
 
 //cam variables
 glm::vec3 globalUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
-glm::vec3 camPos = glm::vec3(0.0f, 0.0f, 1.0f);
+glm::vec3 camPos = glm::vec3(0.0f, 0.0f, 0.0f);
 glm::vec3 camFront = glm::vec3(0.0f, 0.0f, -1.0f);
 glm::vec3 camUp = glm::vec3(0.0f, 1.0f, 0.0f);
+
+//fps variables
+double currentFrameTime = 0.0f;
+double prevFrameTime = 0.0f;
+double delta = 0.0f;
+int frameCounter = 0;
+float timer = 0.0f;
+
 #pragma endregion
 
 #pragma region FwdDeclarations
@@ -45,6 +54,9 @@ void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
 }
 static void cursor_position_callback(GLFWwindow* window, double xpos, double ypos)
 {
+    prevX = worldX;
+    prevY = worldY;
+
     worldX = 2.0f * (xpos / WIDTH) - 1.0f;
     worldY = 1.0f - 2.0f * (ypos / HEIGHT);
 
@@ -60,6 +72,58 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
     }
 
 }
+void FPSCounter(GLFWwindow* window)
+{
+    prevFrameTime = currentFrameTime;
+    currentFrameTime = glfwGetTime();
+    delta = currentFrameTime - prevFrameTime;
+    frameCounter++;
+    timer += delta;
+    if (timer >= 1.0f)
+    {
+        std::string title = "CG Class | FPS : " +
+            std::to_string(frameCounter) + " | delta : " + std::to_string(delta);
+        glfwSetWindowTitle(window, title.c_str());
+        frameCounter = 0;
+        timer = 0;
+    }
+}
+void CameraInput(GLFWwindow* window,Camera& cam)
+{
+    //keyboard
+    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
+    {
+        cam.ProcessKeyboard(FORWARD, delta);
+    }
+    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+    {
+        cam.ProcessKeyboard(BACKWARD, delta);
+    }
+    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
+    {
+        cam.ProcessKeyboard(LEFT, delta);
+    }
+    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
+    {
+        cam.ProcessKeyboard(RIGHT, delta);
+    }
+    if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
+    {
+        cam.ProcessKeyboard(DOWN, delta);
+    }
+    if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+    {
+        cam.ProcessKeyboard(UP, delta);
+    }
+
+    //mouse
+    auto deltaMouseX = worldX - prevX;
+    auto deltaMouseY = worldY - prevY;
+
+    cam.ProcessMouseMovement(deltaMouseX, deltaMouseY);
+    //Log("camPos : " << cam.Position.z);
+}
+
 #pragma endregion
 
 void LoadTexture(unsigned int& texture, const char* path)
@@ -127,7 +191,7 @@ int main(void)
     glfwSetMouseButtonCallback(window, mouse_button_callback);
     glfwSetCursorPosCallback(window, cursor_position_callback);
     glfwSetKeyCallback(window, key_callback);
-    glfwSwapInterval(0);
+    //glfwSwapInterval(0);
 
     //glad loader
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
@@ -251,9 +315,6 @@ int main(void)
     LoadTexture(houseTexture, "Resources/Textures/building.jpg");
     LoadTexture(windmillTexture, "Resources/Textures/cat_close.png");
 
-
-#pragma endregion
-
     Shader defaultShader("Resources/Shaders/default.vert",
         "Resources/Shaders/default.frag");
 
@@ -266,6 +327,9 @@ int main(void)
 
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, windmillTexture);
+#pragma endregion
+
+    Camera cam(camPos, globalUp,0.0f,0.0f);
 
 #pragma region RenderLoop
 
@@ -288,49 +352,24 @@ int main(void)
         glClearColor(0.282, 0.22, 0.369, 0.0f);
 
         //input
-        if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
-        {
-            camPos.z += 0.001f;
-            //Log("camZ : " << camPos.z);
-        }
-        if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
-        {
-            camPos.z -= 0.001f;
-            //Log("camZ : " << camPos.z);
-        }
-        if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
-        {
-            camPos.x += 0.001f;
-        }
-        if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
-        {
-            camPos.x -= 0.001f;
-        }
-        Log("camX : " << camPos.x);
-
-        pos += dir;
-        
+        FPSCounter(window);
+        CameraInput(window, cam);
+        Log("camZ : " << cam.Position.z << " objectZ : " << pos.z);
 
         //std::cout << glfwGetTime() << std::endl;   
         glm::mat4 model = glm::mat4(1.0f);
         glm::mat4 view = glm::mat4(1.0f);
         glm::mat4 proj = glm::mat4(1.0f);
 
-        //cam direction from the target
-        glm::vec3 camTarget = glm::vec3(0.0f);
-        glm::vec3 camDir = glm::normalize(camPos - camTarget);
-        glm::vec3 camRight = glm::normalize(glm::cross(globalUp, camDir));
-        camUp = glm::cross(camDir, camRight);
-
-        //view = glm::translate(view, camPos);
-        view = glm::lookAt(camPos, camPos + camFront, camUp);
+        //view
+        view = cam.GetViewMatrix();
 
         //proj
         proj = glm::perspective(glm::radians(45.0f), (float)WIDTH / (float)HEIGHT, 0.1f, 100.0f);
 
         model = glm::translate(model, pos);
         model = glm::scale(model, objectScale);
-        model = glm::rotate(model, (float)glfwGetTime(), glm::vec3(1.0f, 1.0f, 0.0f));
+        //model = glm::rotate(model, (float)glfwGetTime(), glm::vec3(1.0f, 1.0f, 0.0f));
 
         defaultShader.use();
         defaultShader.SetMat4("model", model);
