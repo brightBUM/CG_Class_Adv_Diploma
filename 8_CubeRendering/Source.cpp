@@ -34,7 +34,7 @@ glm::vec3 objectScale = glm::vec3(1.0f);
 //cam variables
 glm::vec3 globalUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
-glm::vec3 camPos = glm::vec3(0.0f, 0.0f, 0.0f);
+glm::vec3 camPos = glm::vec3(0.0f, 1.5f, 4.0f);
 glm::vec3 camFront = glm::vec3(0.0f, 0.0f, -1.0f);
 glm::vec3 camUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
@@ -127,7 +127,6 @@ void CameraInput(GLFWwindow* window,Camera& cam)
         deltaMouseX = worldX - prevX;
         deltaMouseY = prevY - worldY;
         cam.ProcessMouseMovement(deltaMouseX, deltaMouseY);
-
     }
     //Log("camPos : " << cam.Position.z);
 }
@@ -140,8 +139,8 @@ void LoadTexture(unsigned int& texture, const char* path)
     glBindTexture(GL_TEXTURE_2D, texture);
 
     // set the texture wrapping/filtering options (on the currently bound texture object)
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
@@ -199,7 +198,7 @@ int main(void)
     glfwSetMouseButtonCallback(window, mouse_button_callback);
     glfwSetCursorPosCallback(window, cursor_position_callback);
     glfwSetKeyCallback(window, key_callback);
-    //glfwSwapInterval(0);
+    //glfwSwapInterval(1);
 
     //glad loader
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
@@ -281,34 +280,71 @@ int main(void)
         // BOTTOM
         20, 21, 22, 22, 23, 20
     };
+
+    float pyramidVertices[] = {
+        //pos               //texCoords(uv) 
+         0.5f, 0.0f,  0.5f,  1.0f,1.0f,   // top right
+         0.5f, 0.0f, -0.5f,  1.0f,0.0f,   // bottom right
+        -0.5f, 0.0f, -0.5f,  0.0f,0.0f,   // bottom left
+        -0.5f, 0.0f,  0.5f,  0.0f,1.0f,   // top left 
+         0.0f, 0.5f,  0.0f,  0.5f,0.5f,   //top most
+    };
+    unsigned int pyramidindices[] = {  // note that we start from 0!
+        0, 1, 3,   // first triangle
+        1, 2, 3,    // second triangle
+        0,1,4,
+        1,2,4,
+        2,3,4,
+        3,0,4
+    };
 #pragma endregion
 
-#pragma region Buffers_Attributes
+#pragma region PyramidBuffers
     //VBO - vertex buffer object
     //VAO - vertex attribute object
     //EBO - element buffer object
-    unsigned int VBO, VAO, EBO;
-    glGenBuffers(1, &VBO);
-    glGenBuffers(1, &EBO);
+    unsigned int pyVBO, pyVAO, pyEBO;
+    glGenBuffers(1, &pyVBO);
+    glGenBuffers(1, &pyEBO);
 
-    glGenVertexArrays(1, &VAO);
-    glBindVertexArray(VAO);
+    glGenVertexArrays(1, &pyVAO);
+    glBindVertexArray(pyVAO);
     //binding = selecting
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+    glBindBuffer(GL_ARRAY_BUFFER, pyVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(pyramidVertices), pyramidVertices, GL_STATIC_DRAW);
 
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-    //attributes
-    // 1st param - layout location
-    // 2nd param - size of component
-    // 5th param - total size of vertex
-    // 6th param - offset within the vertex
-    // 
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, pyEBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(pyramidindices), pyramidindices, GL_STATIC_DRAW);
+   
     //pos attribute
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
     
+    //texCoord attribute
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+#pragma endregion
+#pragma region CubeBuffers
+    //VBO - vertex buffer object
+    //VAO - vertex attribute object
+    //EBO - element buffer object
+    unsigned int cubeVBO, cubeVAO, cubeEBO;
+    glGenBuffers(1, &cubeVBO);
+    glGenBuffers(1, &cubeEBO);
+
+    glGenVertexArrays(1, &cubeVAO);
+    glBindVertexArray(cubeVAO);
+    //binding = selecting
+    glBindBuffer(GL_ARRAY_BUFFER, cubeVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(cubeVertices), cubeVertices, GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, cubeEBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(cubeIndices), cubeIndices, GL_STATIC_DRAW);
+
+    //pos attribute
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+
     //texCoord attribute
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
     glEnableVertexAttribArray(1);
@@ -318,10 +354,10 @@ int main(void)
 
     stbi_set_flip_vertically_on_load(true);
 
-    unsigned int houseTexture;
-    unsigned int windmillTexture;
-    LoadTexture(houseTexture, "Resources/Textures/building.jpg");
-    LoadTexture(windmillTexture, "Resources/Textures/cat_close.png");
+    unsigned int brickTexture;
+    unsigned int containerTexture;
+    LoadTexture(brickTexture, "Resources/Textures/brick.jpg");
+    LoadTexture(containerTexture, "Resources/Textures/container2.png");
 
     Shader defaultShader("Resources/Shaders/default.vert",
         "Resources/Shaders/default.frag");
@@ -331,13 +367,13 @@ int main(void)
     defaultShader.SetInt("texSampler1", 1);
 
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, houseTexture);
+    glBindTexture(GL_TEXTURE_2D, brickTexture);
 
     glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, windmillTexture);
+    glBindTexture(GL_TEXTURE_2D, containerTexture);
 #pragma endregion
 
-    Camera cam(camPos, globalUp,0.0f,0.0f);
+    Camera cam(camPos, globalUp,-90.0f,-45.0f);
 
 #pragma region RenderLoop
 
@@ -362,8 +398,8 @@ int main(void)
         //input
         FPSCounter(window);
         CameraInput(window, cam);
-        Log("camZ : " << cam.Position.z << " objectZ : " << pos.z);
-
+        Log("cam pos : " << cam.Position.x<<", "<< cam.Position.y <<", " << cam.Position.z);
+        Log("cam rot Yaw : " << cam.Yaw << " , cam pitch " << cam.Pitch);
         //std::cout << glfwGetTime() << std::endl;   
         glm::mat4 model = glm::mat4(1.0f);
         glm::mat4 view = glm::mat4(1.0f);
@@ -384,12 +420,31 @@ int main(void)
         defaultShader.SetMat4("view", view);
         defaultShader.SetMat4("proj", proj);
         defaultShader.SetFloat("mixValue", mixValue);
+        defaultShader.SetFloat("tiling", 5.0f);
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
 
-        glBindVertexArray(VAO);
-        glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, brickTexture);
 
-       
+        glBindVertexArray(pyVAO);
+        glDrawElements(GL_TRIANGLES, 18, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
+
+        model = glm::mat4(1.0f);
+        model = glm::translate(model, glm::vec3(0.0f,0.0f,0.0f));
+
+        defaultShader.use();
+        defaultShader.SetMat4("model", model);
+        defaultShader.SetMat4("view", view);
+        defaultShader.SetMat4("proj", proj);
+        defaultShader.SetFloat("mixValue", mixValue);
+        defaultShader.SetFloat("tiling", 1.0f);
+        defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, containerTexture);
+
+        glBindVertexArray(cubeVAO);
+        glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void*)(0 * sizeof(float)));
         /* Swap front and back buffers */
         glfwSwapBuffers(window);
 
