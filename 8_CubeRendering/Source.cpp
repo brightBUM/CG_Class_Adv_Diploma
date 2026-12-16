@@ -21,8 +21,8 @@ using namespace glm;
 //global variables
 //const int WIDTH = 800;
 //const int HEIGHT = 800;
-float worldX,prevX;
-float worldY,prevY;
+float worldX,prevX, deltaMouseX;
+float worldY,prevY, deltaMouseY;
 const float Deg2Rad = 0.0174533;
 int a = 2;
 float zRotation = 0.0f;
@@ -57,9 +57,13 @@ static void cursor_position_callback(GLFWwindow* window, double xpos, double ypo
     prevX = worldX;
     prevY = worldY;
 
-    worldX = 2.0f * (xpos / WIDTH) - 1.0f;
-    worldY = 1.0f - 2.0f * (ypos / HEIGHT);
+   /* worldX = 2.0f * (xpos / WIDTH) - 1.0f;
+    worldY = 1.0f - 2.0f * (ypos / HEIGHT);*/
 
+    worldX = xpos;
+    worldY = ypos;
+
+   
     /* cout << "xPos : "<< worldX << endl;
      cout << "yPos : " << worldY <<"\n" << endl;*/
 
@@ -117,10 +121,14 @@ void CameraInput(GLFWwindow* window,Camera& cam)
     }
 
     //mouse
-    auto deltaMouseX = worldX - prevX;
-    auto deltaMouseY = worldY - prevY;
+    
+    if (glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS)
+    {
+        deltaMouseX = worldX - prevX;
+        deltaMouseY = prevY - worldY;
+        cam.ProcessMouseMovement(deltaMouseX, deltaMouseY);
 
-    cam.ProcessMouseMovement(deltaMouseX, deltaMouseY);
+    }
     //Log("camPos : " << cam.Position.z);
 }
 
@@ -204,11 +212,11 @@ int main(void)
 #pragma region Vertex Data
 
     float vertices[] = {
-        //pos               //col            //texCoords(uv) 
-         0.5f,  0.5f, 0.0f,  1.0f,0.0f,0.0f,  1.0f,1.0f,   // top right
-         0.5f, -0.5f, 0.0f,  0.0f,0.0f,1.0f,  1.0f,0.0f,   // bottom right
-        -0.5f, -0.5f, 0.0f,  0.0f,1.0f,0.0f,  0.0f,0.0f,   // bottom left
-        -0.5f,  0.5f, 0.0f,  1.0f,1.0f,1.0f,  0.0f,1.0f   // top left 
+        //pos               //texCoords(uv) 
+         0.5f, 0.0f,  0.5f,  1.0f,1.0f,   // top right
+         0.5f, 0.0f, -0.5f,  1.0f,0.0f,   // bottom right
+        -0.5f, 0.0f, -0.5f,  0.0f,0.0f,   // bottom left
+        -0.5f, 0.0f,  0.5f,  0.0f,1.0f   // top left 
 
     };
     unsigned int indices[] = {  // note that we start from 0!
@@ -287,10 +295,10 @@ int main(void)
     glBindVertexArray(VAO);
     //binding = selecting
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(cubeVertices), cubeVertices, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(cubeIndices), cubeIndices, GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
     //attributes
     // 1st param - layout location
     // 2nd param - size of component
