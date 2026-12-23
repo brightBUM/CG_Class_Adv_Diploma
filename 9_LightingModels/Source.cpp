@@ -32,6 +32,7 @@ float mixValue = 0.0f;
 glm::vec3 pos = glm::vec3(0.0f, 0.0f, 2.0f);
 glm::vec3 dir = glm::vec3(0.0f);
 glm::vec3 objectScale = glm::vec3(1.0f);
+glm::vec3 lightColor = glm::vec3(1.0f,0.5f,0.0f);
 
 //cam variables
 glm::vec3 globalUp = glm::vec3(0.0f, 1.0f, 0.0f);
@@ -328,7 +329,9 @@ int main(void)
     LoadTexture(earthTexture, "Resources/Textures/2k_earth_daymap.jpg");
 
     Shader defaultShader("Resources/Shaders/default.vert",
-        "Resources/Shaders/default.frag");
+                         "Resources/Shaders/default.frag");
+    Shader lightShader("Resources/Shaders/light.vert",
+                        "Resources/Shaders/light.frag");
 
     defaultShader.use();
     defaultShader.SetInt("texSampler0", 0);
@@ -375,6 +378,8 @@ int main(void)
         //proj
         proj = glm::perspective(glm::radians(45.0f), (float)WIDTH / (float)HEIGHT, 0.1f, 100.0f);
 
+#pragma region PyramidRender
+
         model = glm::translate(model, pos);
         model = glm::scale(model, objectScale);
         model = glm::rotate(model, (float)glfwGetTime(), glm::vec3(0.0f, 1.0f, 0.0f));
@@ -386,8 +391,12 @@ int main(void)
         defaultShader.SetFloat("mixValue", mixValue);
         defaultShader.SetFloat("tiling", 5.0f);
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
+        defaultShader.SetVec3("lightColor", lightColor);
 
         pyramidMesh.Render(brickTexture);
+#pragma endregion
+
+#pragma region cubeRender
 
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(0.0f, 0.0f, 0.0f));
@@ -399,8 +408,12 @@ int main(void)
         defaultShader.SetFloat("mixValue", mixValue);
         defaultShader.SetFloat("tiling", 1.0f);
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
+        defaultShader.SetVec3("lightColor", lightColor);
 
         cubeMesh.Render(containerTexture);
+#pragma endregion
+
+#pragma region planeRender
 
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f));
@@ -413,10 +426,12 @@ int main(void)
         defaultShader.SetFloat("mixValue", mixValue);
         defaultShader.SetFloat("tiling", 3.0f);
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
+        defaultShader.SetVec3("lightColor", lightColor);
 
         planeMesh.Render(whiteTileTexture);
+#pragma endregion
 
-
+#pragma region sphereRender
         //sphere
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(2.0f, 0.0f, 2.0f));
@@ -430,25 +445,27 @@ int main(void)
         defaultShader.SetFloat("mixValue", mixValue);
         defaultShader.SetFloat("tiling", 1.0f);
         defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
+        defaultShader.SetVec3("lightColor", lightColor);
 
         sphereMesh.Render(earthTexture);
+#pragma endregion
 
-        //light
+#pragma region lightRender
+
         model = glm::mat4(1.0f);
         model = glm::translate(model, glm::vec3(0.0f, 2.0f, 0.0f));
         model = glm::scale(model, glm::vec3(1.0f));
         model = glm::rotate(model, 0.0f, glm::vec3(1.0f, 0.0f, 0.0f));
 
-        defaultShader.use();
-        defaultShader.SetMat4("model", model);
-        defaultShader.SetMat4("view", view);
-        defaultShader.SetMat4("proj", proj);
-        defaultShader.SetFloat("mixValue", mixValue);
-        defaultShader.SetFloat("tiling", 1.0f);
-        defaultShader.SetVec3("objectColor", glm::vec3(1.0f, 1.0f, 1.0f));
+        lightShader.use();
+        lightShader.SetMat4("model", model);
+        lightShader.SetMat4("view", view);
+        lightShader.SetMat4("proj", proj);
+        lightShader.SetVec3("objectColor", lightColor);
 
         lightSpherMesh.Render(earthTexture);
 
+#pragma endregion
 
         /* Swap front and back buffers */
         glfwSwapBuffers(window);
