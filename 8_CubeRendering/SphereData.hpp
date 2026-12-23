@@ -34,12 +34,12 @@ inline SphereData GenerateSphere(float radius, unsigned int sectors, unsigned in
 			sphere.vertices.push_back(y); 
 			sphere.vertices.push_back(z); 
 			// Normal (normalized position for a sphere centered at origin) 
-			float nx = x / radius;
+			/*float nx = x / radius;
 			float ny = y / radius; 
 			float nz = z / radius; 
 			sphere.vertices.push_back(nx); 
 			sphere.vertices.push_back(ny); 
-			sphere.vertices.push_back(nz); 
+			sphere.vertices.push_back(nz); */
 			// UV coordinates
 			float u = (float)j / sectors; 
 			float v = (float)i / stacks; 
